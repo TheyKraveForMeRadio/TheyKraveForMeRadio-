@@ -1,0 +1,62 @@
+
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TKFM — Login / Signup</title>
+<link rel="stylesheet" href="/styles/pro-fx.css">
+    <link rel="stylesheet" href="pro_fx_final/fx.css">
+</head><body style="background:#050009;color:#fff;font-family:Inter,Arial;">
+<main style="max-width:700px;margin:60px auto;padding:16px;">
+  <h1>Sign in / Sign up</h1>
+  <div id="message" style="margin-bottom:12px"></div>
+  <div>
+    <input id="email" placeholder="Email" style="width:100%;padding:8px;margin-bottom:8px" />
+    <input id="password" type="password" placeholder="Password" style="width:100%;padding:8px;margin-bottom:8px" />
+    <div style="display:flex;gap:8px;">
+      <button id="btnSignUp" class="neon-btn">Sign up</button>
+      <button id="btnSignIn" class="neon-btn">Sign in</button>
+      <button id="btnSignOut" class="neon-btn">Sign out</button>
+    </div>
+  </div>
+  <hr style="margin:18px 0" />
+  <div id="profile"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+<script src="/public/js/supabase-client.js"></script>
+<script>
+const url = window.location.origin; // placeholder
+// initialize using globals provided by server / netlify injection in HTML build step
+const SUPABASE_URL = window.SUPABASE_URL || '{{SUPABASE_URL}}';
+const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || '{{SUPABASE_ANON_KEY}}';
+
+const supabase = supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : (window.createClient ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null);
+
+const msg = (t) => document.getElementById('message').innerText = t;
+
+document.getElementById('btnSignUp').addEventListener('click', async ()=>{
+  const e = document.getElementById('email').value;
+  const p = document.getElementById('password').value;
+  if(!supabase) return msg('Supabase not configured');
+  const { user, error } = await supabase.auth.signUp({ email: e, password: p });
+  if(error) msg('Signup error: ' + error.message); else msg('Check your email to confirm sign up.');
+});
+
+document.getElementById('btnSignIn').addEventListener('click', async ()=>{
+  const e = document.getElementById('email').value;
+  const p = document.getElementById('password').value;
+  if(!supabase) return msg('Supabase not configured');
+  const { user, error } = await supabase.auth.signIn({ email: e, password: p });
+  if(error) msg('Sign-in error: ' + error.message); else { msg('Signed in'); showProfile(); }
+});
+
+document.getElementById('btnSignOut').addEventListener('click', async ()=>{
+  if(!supabase) return; await supabase.auth.signOut(); msg('Signed out'); document.getElementById('profile').innerHTML='';
+});
+
+async function showProfile(){
+  const p = document.getElementById('profile');
+  const { data: user } = await supabase.auth.getUser();
+  p.innerHTML = JSON.stringify(user, null, 2);
+}
+
+</script>
+</body></html>

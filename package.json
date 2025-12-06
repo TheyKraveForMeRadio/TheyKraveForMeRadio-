@@ -1,0 +1,13 @@
+{
+  "name": "tkfm-site",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": ""
+  },
+  "dependencies": {
+    "stripe": "^11.0.0",
+    "@supabase/supabase-js": "^2.25.0",
+    "node-fetch": "^2.6.7"
+  }
+}

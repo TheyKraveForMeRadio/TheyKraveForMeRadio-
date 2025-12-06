@@ -1,0 +1,51 @@
+
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Submit Artist — TKFM</title>
+<link rel="stylesheet" href="/styles/pro-fx.css">
+    <link rel="stylesheet" href="pro_fx_final/fx.css">
+</head><body style="background:#050009;color:#fff;font-family:Inter,Arial;">
+<main style="max-width:900px;margin:40px auto;padding:16px;">
+  <h1>Submit an Artist</h1>
+  <form id="artistForm">
+    <input id="artistName" placeholder="Artist name" required style="width:100%;padding:8px;margin-bottom:8px" />
+    <textarea id="artistBio" placeholder="Short bio" style="width:100%;padding:8px;margin-bottom:8px"></textarea>
+    <input id="artistImage" type="file" accept="image/*" style="margin-bottom:8px" />
+    <button class="neon-btn" type="submit">Submit</button>
+  </form>
+  <div id="status" style="margin-top:12px"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+<script>
+const SUPABASE_URL = '{{SUPABASE_URL}}';
+const SUPABASE_ANON_KEY = '{{SUPABASE_ANON_KEY}}';
+const supabase = supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+document.getElementById('artistForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const name = document.getElementById('artistName').value;
+  const bio = document.getElementById('artistBio').value;
+  const file = document.getElementById('artistImage').files[0];
+  const status = document.getElementById('status');
+  status.innerText = 'Uploading...';
+  try {
+    let imagePath = null;
+    if(file && supabase){
+      const filename = Date.now() + '_' + file.name;
+      const { data, error: upErr } = await supabase.storage.from('tkfm_uploads').upload(filename, file);
+      if(upErr) throw upErr;
+      imagePath = data.path;
+    }
+    // send submission to serverless function to validate and insert via service role
+    const res = await fetch('/.netlify/functions/save-submission', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ name, bio, imagePath })
+    });
+    const j = await res.json();
+    if(res.ok) status.innerText = 'Submitted. Thank you!';
+    else status.innerText = 'Error: ' + (j.error || res.statusText);
+  } catch(err){ status.innerText = 'Upload error: ' + err.message }
+});
+</script>
+</body></html>
